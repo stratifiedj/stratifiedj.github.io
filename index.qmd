@@ -33,3 +33,5 @@ While this approach has been successful, it is certain that the biologists and c
 Relatedly, I am interested in questions around questions of utility in representation learning. In the lineage of disentanglement and identifiability, I think about how auxiliary data enables us to better condition our learned representations for downstream tasks. I care particularly about the power of linear probing over representations, given the relevance to genetics, and about verifying the statistical validity of such probes post-optimization.
 
 In a past life, I thought about combinatorial algebraic geometry, especially various properties of the moduli spaces of curves.
+
+[Charisa Wang](charisa.design)
