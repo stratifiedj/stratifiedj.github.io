@@ -5,6 +5,7 @@ date: 2026-02-14
 categories: [genetics, statistics]
 image: thumbnail.png
 bibliography: ../../references.bib
+jupyter: site   # user kernelspec -> ~/miniforge3 python (has numpy/matplotlib)
 # execute options can be set per-post; inherited defaults live in posts/_metadata.yml
 ---
 

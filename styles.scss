@@ -143,23 +143,113 @@ div.quarto-about-trestles .about-entity {
   .category {
     cursor: pointer;
     font-family: $font-family-sans-serif;
-    font-size: 0.82rem;
-    line-height: 1;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    text-transform: capitalize;
     color: $muted;
-    background: $code-block-bg;
-    border: 1px solid $rule;
-    border-radius: 999px;
-    padding: 0.32rem 0.7rem;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    background: none;
+    border: none;
+    padding: 0;
+    margin-right: 0.9rem;
+    transition: color 0.15s ease;
 
     &:hover,
     &.active {
-      color: $accent-deep;
-      border-color: $accent;
+      color: $ink;
     }
 
     .quarto-category-count {
-      color: $muted;
+      color: inherit;
     }
+  }
+}
+
+// Notes page: the category list was moved out of the right margin (see the
+// script in notes.qmd), so let the main column use the full page width.
+body.notes main.content {
+  grid-column: page-start / page-end;
+}
+
+// Blog posts (body.post, set in posts/_metadata.yml): minimal, plain header
+// modeled on gregorygundersen.com — bold sans title, bold sans subtitle,
+// a tiny uppercase "Published" byline, all between two hairline rules.
+$post-sans: -apple-system, Helvetica, Arial, sans-serif;
+$post-ink:  rgba(0, 0, 0, 0.8);
+$post-hair: rgba(0, 0, 0, 0.1);
+
+body.post {
+  #title-block-header {
+    padding: 20px 0;
+    margin-bottom: 50px;
+    border-top: 1px solid $post-hair;
+    border-bottom: 1px solid $post-hair;
+  }
+
+  .quarto-categories { display: none; }        // tags feed the listing only
+
+  h1.title {
+    font-family: $post-sans;
+    font-weight: bold;
+    font-size: 2em;
+    line-height: 1.2em;
+    letter-spacing: normal;
+    color: $post-ink;
+    margin: 0.67em 0;
+  }
+
+  #title-block-header .description {
+    font-family: $post-sans;
+    font-weight: bold;
+    font-size: 1.2rem;
+    line-height: 1.45;
+    color: $post-ink;
+    margin: 0 0 1.4rem;
+    padding-top: 0.9rem;     // padding, not margin: Quarto's own margins collapse it
+  }
+
+  #title-block-header .quarto-title-meta {
+    display: block;
+    margin: 0;
+    font-family: $post-sans;
+
+    .quarto-title-meta-heading {
+      margin: 0;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: normal;
+      color: rgba(0, 0, 0, 0.5);
+    }
+    .quarto-title-meta-contents p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6em;
+      color: $post-ink;
+    }
+  }
+
+  // No decorative rules under section headings in posts.
+  h2 {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+// Notes listing (default type, fields: title + date): a narrow date column
+// and a full-width title, instead of Quarto's 12-col grid that reserves
+// space for a thumbnail we never show.
+.quarto-listing-default div.quarto-post {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  column-gap: 1.5rem;
+  align-items: baseline;
+
+  .metadata { grid-column: 1; grid-row: 1; }
+  .body     { grid-column: 2; grid-row: 1; }
+  .thumbnail { display: none; }
+
+  @include media-breakpoint-down(sm) {      // phones: stack date over title
+    grid-template-columns: minmax(0, 1fr);
+    .metadata, .body { grid-column: 1; grid-row: auto; }
   }
 }

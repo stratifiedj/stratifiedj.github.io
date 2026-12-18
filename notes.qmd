@@ -11,6 +11,7 @@ listing:
   fields: [title, date]  # keep each entry minimal — no author, tags, or description
   feed: true             # generates notes.xml (RSS) — linked in the navbar
 page-layout: full
+body-classes: notes      # lets styles.scss widen the main column (categories no longer use the margin)
 title-block-banner: false
 ---
 

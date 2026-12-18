@@ -1,8 +1,11 @@
 # Defaults applied to every post in posts/ (override per-post in the post's YAML).
+# Posts are deliberately minimal: title, description, date, then the text.
 title-block-banner: false
-author: "Jeremy Wang"
-toc: true
+toc: false
 code-fold: false
-code-tools: true      # adds a menu to view/copy source
+code-tools: false
+title-block-categories: false   # categories still feed the Notes listing filter
+body-classes: post              # scopes the minimal post styling in styles.scss
 freeze: auto
+date-format: "DD MMMM YYYY"     # e.g. 07 December 2026
 bibliography: ../references.bib   # papers.qmd uses its own papers.bib

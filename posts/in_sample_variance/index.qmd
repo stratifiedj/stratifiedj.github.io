@@ -1,0 +1,193 @@
+---
+title: "Bias in the in-sample estimate of variance explained by OLS"
+description: "Deriving the upward bias of the in-sample $R^2$ to reveal a quirk in genetic OLS"
+date: 2026-12-11
+categories: [genetics, statistics]
+image: thumbnail.png
+bibliography: ../../references.bib
+jupyter: site   # user kernelspec -> ~/miniforge3 python (has numpy/matplotlib)
+# execute options can be set per-post; inherited defaults live in posts/_metadata.yml
+---
+In this post, I will give a closed-form expression for the upward bias of the $R^2$ estimator of a linear model under the null. 
+That this expression depends on the sampling error in the estimate of covariance between independent and dependent variables can cause serious issues when fitting linear models using latent variable methods, as I discovered in @wang2026restriction.
+
+Linear regression is the workhorse of statistical association analyses. 
+A particular instance of linear regression fits the following model:
+$$
+\begin{align}
+    y&\mid X,\beta\sim\mathcal{N}(X\beta,\sigma^2 I)
+\end{align}
+$$
+where $X\in\mathbb{R}^{n\times m}$ and $y\in\mathbb{R}^{n\times 1}$ are (centered and) observed, and $\beta\in\mathbb{R}^{m\times 1}$ and $\sigma\in\mathbb{R}^+$ are unobserved parameters.
+When this model is taught, $X$ is often described as a set of independent, or predictor variables, while $y$ is often described as a dependent or target variable.
+A simple example might be $y_i$ representing my average happiness over the course of a day, and $X_i$ containing variables such as the weather, the amount of ice cream I've consumed, whether I've read the Bible today, etc.
+$\beta$ then describes the relationship between the independent variables and the dependent variable; that is, the entries of $\beta$ describe how increases in columns of $X$ correspond to changes in $y$. 
+
+You can imagine that knowing this information is extremely useful.
+Aside from describing what one often hopes is a causal relationship between $X_j$ and $y$, having a good estimate of $\beta$ allows one to make a good guess of $y$'s value given $X$, as the above model has the following property by definition:
+$$
+\begin{align}
+    \mathbb{E}[y|X,\beta] &= X\beta \label{eq:ev}
+\end{align}
+$$
+As such, the method known as ordinary least squares regression (OLS) is primarily concerned with obtaining a good estimator for $\beta$, given below:
+$$
+\begin{align}
+    \hat\beta(X,y) &= (X^\top X)^{-1} X^\top y
+\end{align}
+$$
+As the name suggests, this estimator is obtained by minimizing the total (over samples $i$) squared differences between $X\hat\beta$ and $y$; intuitively, this is because the log-pdf of $\mathcal{N}$ contains $\lVert y - X\hat\beta\rVert^2_2$. 
+
+## Estimating the variance explained by $X$
+
+Once we have $\beta$ in hand, a fairly natural question is: how well do the variables $X$ "predict" the variable $y$?
+Let's see the equivalence of a few strategies for quantifying this predictive performance. 
+
+First, one might consider the objective function itself:
+$$
+\begin{align}   
+    \text{RSS}(X,y) &= \sum_i (y_i - X_i\hat\beta(X,y))^2 = \lVert y - X\hat\beta(X,y)\rVert^2_2 \label{eq:rss}
+\end{align}
+$$
+However, it is clear that this particular function is sensitive to the scaling of $y$; if I multiply $y$ by some scalar quantity $c$, then $\text{RSS}(X,c\cdot y) = c^2\cdot\text{RSS}(X,y)$.
+To make this quantity comparable across regression problems, therefore, I may normalize $\text{RSS}$ by a quantity that captures the scale of $y$:
+$$
+\begin{align}
+    1-R^2(X,y) &\triangleq \frac{\text{RSS}(X,y)}{\text{TSS}(y)} = \frac{\sum_i (y_i - X_i\hat\beta(X,y))^2}{\sum_i y_i^2} = \frac{\lVert y - X\hat\beta(X,y)\rVert^2_2}{\lVert y \rVert^2_2}
+\end{align}
+$$
+It is helpful now to decompose this objective function in plain language.
+The quantity $\text{RSS}(X,y)$, when written as in the leftmost expression of $\eqref{eq:rss}$, is revealed to be proportional to an estimate of the *residual variance*, or the variability in the difference between $y$ and its expected value given our estimate of $\beta$ according to $\eqref{eq:ev}$. 
+The quantity $\text{TSS}(y)$, on the other hand, is proportional to an estimate of the variance of $y$. 
+
+Let us now consider two extreme scenarios. 
+In the first, there is no relationship between $X$ and $y$ so that $X^\top y = 0$ and hence $\hat\beta(X,y) = 0$, giving $\text{RSS}(X,\hat\beta(X,y),y) = \lVert y-0\rVert^2_2 = \lVert y\rVert^2_2 = \text{TSS}(y)$ so that $R^2(X,y) = 0$.
+In the second, the expected value of $y$ given the estimate $\hat\beta$ happens to be exactly equal to $y$ i.e. $\text{RSS}(X,y) = \lVert y - X\hat\beta(X,y)\rVert^2_2 = \lVert 0 \rVert^2_2 = 0$ so that $R^2(X,y) = 1$.
+Thus, by capturing the proportion of variance in $y$ that is left in the residual after the best prediction of $y$ using $X$, $\frac{\text{RSS}(X,y)}{\text{TSS}(y)}$, and hence $R^2(X,y)$, describe the predictive performance of $X$ for $y$ as numbers in $[0,1]$.
+
+We will now consider another strategy for describing this predictive performance. 
+This strategy will capture the intuition that large entries in $\hat\beta$, proportional to the size of $y$, paired with highly variable columns of $X$, correspond to large amounts of variation in $y$ explainable by the corresponding columns of $X$.
+Let us write out an estimate of the variance of $X\hat\beta(X,y)$:
+$$
+\begin{align}
+    \text{Var}[X\hat\beta(X,y)] &= \hat\beta(X,y)^\top(X^\top X)\hat\beta(X,y)
+\end{align}
+$$
+Write $\chi^2_j$ for the association statistic at SNP $j$, and $\ell_j$ for its
+**LD score** — roughly, how much of the genome SNP $j$ "sees" through linkage
+disequilibrium. LDSC's central identity is
+
+$$
+\E[\chi^2_j] \;=\; \underbrace{\frac{N \hsq}{M}\,\ell_j}_{\text{polygenic signal}}
+\;+\; \underbrace{1 + Na}_{\text{intercept}},
+$$
+
+for sample size $N$, $M$ SNPs, SNP-heritability $\hsq$, and a confounding term $a$
+(population structure, cryptic relatedness, and friends). The key move is that these
+two contributions have *different shapes* in $\ell_j$:
+
+- **Real polygenicity** makes $\E[\chi^2_j]$ grow with $\ell_j$ — a nonzero *slope*.
+- **Confounding** shifts every statistic up by the same amount, regardless of
+  $\ell_j$ — it lives in the *intercept*.
+
+The classic summary of inflation, the genomic control factor
+$\lambda_{\mathrm{GC}} = \operatorname{median}(\chi^2) / 0.4549$, collapses both
+effects into one number and so *cannot* separate them. LDSC can, by regressing
+$\chi^2_j$ on $\ell_j$ and reading off intercept versus slope.
+
+Let's watch that happen.
+
+## A simulation with two SNP sets, same inflation
+
+We build two null-ish scenarios engineered to have **the same overall inflation**
+but opposite causes: one pure confounding, one pure polygenicity.
+
+```{python}
+#| label: simulate
+#| fig-cap: "Same λ_GC, different LDSC decomposition. Left: χ² vs LD score. Right: sampling distributions."
+#| fig-width: 9
+#| fig-height: 3.8
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(20260214)
+M = 50_000                       # SNPs
+CHI2_1_MEDIAN = 0.454936         # median of a chi-square_1 random variable
+
+# LD scores: positive, right-skewed, mean ~ 50 (illustrative, not calibrated)
+ell = rng.gamma(shape=2.0, scale=25.0, size=M)
+
+def chi2_from_variance(var_inflation):
+    """Draw chi-square_1 statistics whose per-SNP mean is `var_inflation`."""
+    z = rng.normal(0.0, np.sqrt(var_inflation))
+    return z**2
+
+# Scenario A — pure CONFOUNDING: uniform variance inflation, no dependence on ell.
+mean_chi2_A = 1.0 + 0.30 * np.ones(M)          # intercept 1.30, slope 0
+chi2_A = chi2_from_variance(mean_chi2_A)
+
+# Scenario B — pure POLYGENICITY: inflation rides on the LD score.
+slope_true = 0.30 / ell.mean()                 # tuned so mean matches Scenario A
+mean_chi2_B = 1.0 + slope_true * ell           # intercept 1.00, slope > 0
+chi2_B = chi2_from_variance(mean_chi2_B)
+
+def lambda_gc(chi2):
+    return np.median(chi2) / CHI2_1_MEDIAN
+
+def ldsc_fit(chi2, ell):
+    slope, intercept = np.polyfit(ell, chi2, 1)   # OLS; real LDSC uses weighting
+    return intercept, slope
+
+for name, chi2 in [("A: confounding", chi2_A), ("B: polygenicity", chi2_B)]:
+    b0, b1 = ldsc_fit(chi2, ell)
+    print(f"{name:18s}  λ_GC = {lambda_gc(chi2):.3f}   "
+          f"LDSC intercept = {b0:.3f}   slope = {b1:.4f}")
+```
+
+Both scenarios report essentially the same $\lambda_{\mathrm{GC}}$ — a naive reader
+would call them equally "inflated." But the regression tells the real story: scenario
+A piles its inflation into the intercept (confounding), while B pushes it into the
+slope (heritable signal, intercept near 1).
+
+```{python}
+#| label: fig-decompose
+#| echo: false
+fig, (axL, axR) = plt.subplots(1, 2, figsize=(9, 3.8))
+
+# Left: binned means of chi2 against LD score, with fitted lines
+bins = np.quantile(ell, np.linspace(0, 1, 21))
+centers = 0.5 * (bins[:-1] + bins[1:])
+idx = np.digitize(ell, bins[1:-1])
+for chi2, color, lab in [(chi2_A, "#c15b3f", "confounding"),
+                         (chi2_B, "#2f5d62", "polygenicity")]:
+    binned = [chi2[idx == k].mean() for k in range(len(centers))]
+    axL.scatter(centers, binned, s=14, color=color, alpha=0.8, label=lab)
+    b0, b1 = ldsc_fit(chi2, ell)
+    axL.plot(centers, b0 + b1 * centers, color=color, lw=1.5)
+axL.axhline(1.0, ls=":", color="grey", lw=1)
+axL.set_xlabel("LD score  $\\ell_j$"); axL.set_ylabel("mean  $\\chi^2$")
+axL.set_title("LDSC view: intercept vs slope"); axL.legend(frameon=False)
+
+# Right: the chi2 distributions look alike
+axR.hist(chi2_A, bins=80, range=(0, 8), alpha=0.5, color="#c15b3f", density=True)
+axR.hist(chi2_B, bins=80, range=(0, 8), alpha=0.5, color="#2f5d62", density=True)
+axR.set_xlabel("$\\chi^2$"); axR.set_ylabel("density")
+axR.set_title("Marginal distributions (nearly identical)")
+fig.tight_layout()
+plt.show()
+```
+
+## The takeaway
+
+The intercept isn't a nuisance you subtract and forget — it's the estimand that
+answers "is my inflation real?" That's why a well-behaved GWAS reports an LDSC
+intercept close to 1 even when $\lambda_{\mathrm{GC}}$ is comfortably above it: the
+excess is polygenic signal living in the slope, not confounding living in the
+intercept.
+
+::: {.callout-note}
+This is a caricature — real LDSC weights observations by $1/\ell_j$ and by the
+expected variance of $\chi^2$, and estimates $\hsq$ from the slope with a proper
+standard error. The point here is only the *shape* argument. Swap in real LD scores
+and munged summary statistics and the same picture holds.
+:::
