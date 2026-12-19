@@ -35,6 +35,11 @@ jobs:
       - name: Install Python deps
         run: pip install -r requirements.txt
 
+      # Posts pin `jupyter: site` (locally a kernelspec pointing at miniforge);
+      # register a kernel with the same name on the runner so they resolve here too.
+      - name: Register "site" Jupyter kernel
+        run: python -m ipykernel install --user --name site --display-name "Python (site)"
+
       - name: Render
         run: quarto render
 
