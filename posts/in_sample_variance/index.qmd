@@ -2,6 +2,7 @@
 title: "Bias in the in-sample estimate of variance explained by OLS"
 description: "Deriving the upward bias of the in-sample $R^2$ to reveal a quirk in genetic OLS"
 date: 2026-12-11
+draft: true   # hidden from the published site; remove to publish
 categories: [genetics, statistics]
 image: thumbnail.png
 bibliography: ../../references.bib
